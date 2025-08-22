@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTracker - Seu App de Academia</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+            --dark: #1f2937;
+            --light: #f9fafb;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            min-height: 100vh;
+        }
+        
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .nav-item.active {
+            border-left: 4px solid var(--primary);
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+        
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+        
+        .exercise-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .exercise-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: var(--secondary);
+            transition: all 0.3s;
+        }
+        
+        .btn-secondary:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+        
+        /* Animações */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        /* Scroll personalizado */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c5c5c5;
+            border-radius: 10px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body class="py-6 px-4">
+    <div class="app-container bg-white">
+        <!-- Header -->
+        <header class="bg-white shadow-sm py-4 px-6 flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fas fa-dumbbell text-2xl text-blue-500 mr-3"></i>
+                <h1 class="text-2xl font-bold text-gray-800">FitTracker</h1>
+            </div>
+            <div class="flex items-center">
+                <div class="mr-4">
+                    <p class="text-sm text-gray-600">Olá,</p>
+                    <p class="font-semibold text-gray-800" id="username">Carlos Silva</p>
+                </div>
+                <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold">
+                    CS
+                </div>
+            </div>
+        </header>
+
+        <div class="flex flex-col md:flex-row">
+            <!-- Sidebar Navigation -->
+            <nav class="bg-gray-800 text-white w-full md:w-64 py-6">
+                <ul>
+                    <li class="nav-item active py-3 px-6 flex items-center cursor-pointer">
+                        <i class="fas fa-home mr-3"></i>
+                        <span>Dashboard</span>
+                    </li>
+                    <li class="nav-item py-3 px-6 flex items-center cursor-pointer">
+                        <i class="fas fa-dumbbell mr-3"></i>
+                        <span>Meus Treinos</span>
+                    </li>
+                    <li class="nav-item py-3 px-6 flex items-center cursor-pointer">
+                        <i class="fas fa-ruler-combined mr-3"></i>
+                        <span>Medidas Corporais</span>
+                    </li>
+                    <li class="nav-item py-3 px-6 flex items-center cursor-pointer">
+                        <i class="fas fa-tasks mr-3"></i>
+                        <span>Lista de Exercícios</span>
+                    </li>
+                    <li class="nav-item py-3 px-6 flex items-center cursor-pointer">
+                        <i class="fas fa-chart-line mr-3"></i>
+                        <span>Progresso</span>
+                    </li>
+                    <li class="nav-item py-3 px-6 flex items-center cursor-pointer">
+                        <i class="fas fa-cog mr-3"></i>
+                        <span>Configurações</span>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="flex-1 p-6 bg-gray-50 custom-scrollbar" style="max-height: 600px; overflow-y: auto;">
+                <!-- Dashboard Section -->
+                <section id="dashboard" class="fade-in">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Dashboard</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-lg shadow-sm">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-gray-700">Treinos da Semana</h3>
+                                <i class="fas fa-dumbbell text-blue-500 text-xl"></i>
+                            </div>
+                            <p class="text-3xl font-bold text-gray-800">3/5</p>
+                            <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                                <div class="progress-bar bg-blue-500 h-2 rounded-full" style="width: 60%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow-sm">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-gray-700">Peso Atual</h3>
+                                <i class="fas fa-weight text-green-500 text-xl"></i>
+                            </div>
+                            <p class="text-3xl font-bold text-gray-800">78.5<span class="text-lg">kg</span></p>
+                            <p class="text-sm text-green-500 mt-1"><i class="fas fa-arrow-down"></i> 2.3kg desde o início</p>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow-sm">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-gray-700">Próximo Treino</h3>
+                                <i class="fas fa-calendar-alt text-orange-500 text-xl"></i>
+                            </div>
+                            <p class="text-xl font-bold text-gray-800">Superiores</p>
+                            <p class="text-gray-600">Amanhã, 08:00</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-sm mb-8">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">Seus Treinos Recentes</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead>
+                                    <tr>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Data</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Treino</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Duração</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Intensidade</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200">
+                                    <tr>
+                                        <td class="px-4 py-3">20/10/2023</td>
+                                        <td class="px-4 py-3">Inferiores</td>
+                                        <td class="px-4 py-3">75 min</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Média</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3">18/10/2023</td>
+                                        <td class="px-4 py-3">Superiores</td>
+                                        <td class="px-4 py-3">85 min</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs">Alta</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3">16/10/2023</td>
+                                        <td class="px-4 py-3">Cardio</td>
+                                        <td class="px-4 py-3">45 min</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs">Baixa</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-lg shadow-sm">
+                            <h3 class="text-lg font-semibold text-gray-700 mb-4">Evolução de Peso</h3>
+                            <canvas id="weightChart" height="250"></canvas>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow-sm">
+                            <h3 class="text-lg font-semibold text-gray-700 mb-4">Distribuição de Treinos</h3>
+                            <canvas id="workoutDistributionChart" height="250"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Adicionar Treino Modal -->
+    <div id="addWorkoutModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-11/12 md:w-2/3 lg:w-1/2 max-h-screen overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">Adicionar Novo Treino</h3>
+                    <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <form id="workoutForm">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="workoutDate">Data</label>
+                        <input type="date" id="workoutDate" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="workoutType">Tipo de Treino</label>
+                        <select id="workoutType" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
+                            <option value="">Selecione o tipo de treino</option>
+                            <option value="superiores">Superiores</option>
+                            <option value="inferiores">Inferiores</option>
+                            <option value="cardio">Cardio</option>
+                            <option value="abdomen">Abdômen</option>
+                            <option value="costas">Costas</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="workoutDuration">Duração (minutos)</label>
+                        <input type="number" id="workoutDuration" min="1" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="workoutIntensity">Intensidade</label>
+                        <select id="workoutIntensity" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
+                            <option value="baixa">Baixa</option>
+                            <option value="media" selected>Média</option>
+                            <option value="alta">Alta</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="workoutNotes">Observações</label>
+                        <textarea id="workoutNotes" rows="3" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"></textarea>
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <button type="button" class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="btn-primary text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
+                            Salvar Treino
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="fixed bottom-6 right-6">
+        <button id="addWorkoutButton" class="w-14 h-14 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-lg hover:bg-blue-600 transition">
+            <i class="fas fa-plus text-xl"></i>
+        </button>
+    </div>
+
+    <script>
+        // Dados de exemplo
+        const userData = {
+            name: "Carlos Silva",
+            weightData: [
+                { date: "2023-09-01", weight: 80.8 },
+                { date: "2023-09-15", weight: 80.2 },
+                { date: "2023-10-01", weight: 79.5 },
+                { date: "2023-10-15", weight: 78.5 }
+            ],
+            workoutData: [
+                { date: "2023-10-20", type: "Inferiores", duration: 75, intensity: "media" },
+                { date: "2023-10-18", type: "Superiores", duration: 85, intensity: "alta" },
+                { date: "2023-10-16", type: "Cardio", duration: 45, intensity: "baixa" },
+                { date: "2023-10-13", type: "Superiores", duration: 80, intensity: "alta" },
+                { date: "2023-10-11", type: "Inferiores", duration: 70, intensity: "media" }
+            ]
+        };
+
+        // Inicialização dos gráficos
+        document.addEventListener('DOMContentLoaded', function() {
+            // Gráfico de evolução de peso
+            const weightCtx = document.getElementById('weightChart').getContext('2d');
+            const weightChart = new Chart(weightCtx, {
+                type: 'line',
+                data: {
+                    labels: userData.weightData.map(data => {
+                        const date = new Date(data.date);
+                        return date.toLocaleDateString('pt-BR');
+                    }),
+                    datasets: [{
+                        label: 'Peso (kg)',
+                        data: userData.weightData.map(data => data.weight),
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Evolução do Peso Corporal'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            suggestedMin: Math.min(...userData.weightData.map(data => data.weight)) - 1,
+                            suggestedMax: Math.max(...userData.weightData.map(data => data.weight)) + 1
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de distribuição de treinos
+            const workoutTypes = [...new Set(userData.workoutData.map(data => data.type))];
+            const workoutCounts = workoutTypes.map(type => {
+                return userData.workoutData.filter(data => data.type === type).length;
+            });
+
+            const distributionCtx = document.getElementById('workoutDistributionChart').getContext('2d');
+            const distributionChart = new Chart(distributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: workoutTypes,
+                    datasets: [{
+                        data: workoutCounts,
+                        backgroundColor: [
+                            '#3b82f6',
+                            '#10b981',
+                            '#f59e0b',
+                            '#ef4444',
+                            '#8b5cf6'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Distribuição por Tipo de Treino'
+                        }
+                    }
+                }
+            });
+
+            // Modal de adicionar treino
+            const addWorkoutButton = document.getElementById('addWorkoutButton');
+            const addWorkoutModal = document.getElementById('addWorkoutModal');
+            const closeModal = document.getElementById('closeModal');
+            const workoutForm = document.getElementById('workoutForm');
+
+            addWorkoutButton.addEventListener('click', () => {
+                addWorkoutModal.classList.remove('hidden');
+            });
+
+            closeModal.addEventListener('click', () => {
+                addWorkoutModal.classList.add('hidden');
+            });
+
+            workoutForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                // Aqui você normalmente enviaria os dados para um backend
+                // Por enquanto, vamos apenas fechar o modal
+                addWorkoutModal.classList.add('hidden');
+                
+                // Simular uma notificação de sucesso
+                alert('Treino adicionado com sucesso!');
+            });
+
+            // Navegação
+            const navItems = document.querySelectorAll('.nav-item');
+            
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    // Remover a classe ativa de todos os itens
+                    navItems.forEach(i => i.classList.remove('active'));
+                    // Adicionar a classe ativa ao item clicado
+                    item.classList.add('active');
+                });
+            });
+        });
+    </script>
+</body>
+</html>
